@@ -1,0 +1,13 @@
+node_modules
+dist
+target
+**/target
+.anchor
+.env
+*.local
+.DS_Store
+# Keys never go in the repo: program deploy key, registrar, wallets.
+*keypair*.json
+*registrar*.json
+*wallet*.json
+**/e2e/results

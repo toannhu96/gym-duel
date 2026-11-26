@@ -1,0 +1,6 @@
+node_modules
+dist
+.env.local
+*.local
+.DS_Store
+e2e/results

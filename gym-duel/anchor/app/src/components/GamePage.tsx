@@ -1,0 +1,595 @@
+import { useEffect, useState } from "react";
+import { ATTACK_STEP_MS, useDuel, type GameMode, type ResultView } from "../hooks/useDuel";
+import type { GameAccount } from "../lib/duel";
+import { hitDamage, type BattleCard, type CardInfo } from "../lib/cards";
+import { FEE_BPS, MAX_ENERGY_PER_ROUND, MATCH_ENERGY } from "../lib/config";
+import { shortKey } from "../lib/wallet";
+import CardTile from "./CardTile";
+import ShareCard from "./ShareCard";
+import ActivityLog from "./ActivityLog";
+import TopUp from "./TopUp";
+import Withdraw from "./Withdraw";
+
+interface Props {
+  mode: GameMode;
+  onHome: () => void;
+  onPlayAgain: () => void;
+}
+
+type TeamInfo = (CardInfo | undefined)[][] | null;
+
+const teamsOf = (game: GameAccount, mySide: number) => ({
+  mine: mySide === 0 ? game.team1 : game.team2,
+  theirs: mySide === 0 ? game.team2 : game.team1,
+});
+
+export default function GamePage({ mode, onHome, onPlayAgain }: Props) {
+  const m = useDuel(mode);
+  const [airdropMsg, setAirdropMsg] = useState<string | null>(null);
+  const [showWithdraw, setShowWithdraw] = useState(false);
+  const staked = m.stakeSol > 0;
+  const payout = m.potSol - (m.potSol * FEE_BPS) / 10_000;
+  const opponentName = m.role === "solo" ? "Robot" : "Opponent";
+
+  const shortfall = Math.max(0, m.fundNeededSol - (m.balance ?? 0));
+  const topUpDefault = Math.max(0.01, Math.ceil((shortfall + 0.005) * 1000) / 1000);
+
+  const copyAddress = () => {
+    if (m.myAddress) navigator.clipboard?.writeText(m.myAddress).catch(() => {});
+  };
+
+  const requestDrop = async () => {
+    setAirdropMsg("Requesting airdrop…");
+    try {
+      await m.airdrop();
+      setAirdropMsg("Airdrop received.");
+    } catch {
+      setAirdropMsg("The devnet faucet refused. Try faucet.solana.com instead.");
+    }
+  };
+
+  const inMatch = [
+    "pick",
+    "submitting",
+    "waiting",
+    "revealing",
+    "round-over",
+    "done",
+  ].includes(m.phase);
+
+  return (
+    <div className="page game">
+      <header className="game-header">
+        <button className="btn btn-ghost" onClick={onHome}>
+          Home
+        </button>
+        {m.myAddress && (
+          <div className="wallet-area">
+            <button className="wallet-badge" onClick={copyAddress} title={m.myAddress}>
+              {shortKey(m.myAddress)}
+              {m.balance !== null && (
+                <span className="wallet-balance">{m.balance.toFixed(3)} SOL</span>
+              )}
+            </button>
+            <button
+              className="btn btn-ghost withdraw-link"
+              onClick={() => setShowWithdraw(true)}
+            >
+              Withdraw
+            </button>
+          </div>
+        )}
+      </header>
+
+      {m.gameIdStr && (
+        <div className="pot-banner">
+          {staked ? (
+            <>
+              Stake <strong>{m.stakeSol} SOL</strong> each · winner takes{" "}
+              <strong>{payout.toFixed(4)} SOL</strong>
+            </>
+          ) : (
+            "Free play"
+          )}
+        </div>
+      )}
+
+      {inMatch && m.game && (
+        <div className="score-banner">
+          <Prizes label="You" won={m.myWins} target={m.game.targetWins} />
+          {!m.matchOver && <span className="score-round">Round {m.round}</span>}
+          <Prizes label={opponentName} won={m.theirWins} target={m.game.targetWins} />
+        </div>
+      )}
+
+      {showWithdraw && (
+        <Withdraw
+          balance={m.balance}
+          onWithdraw={m.withdraw}
+          onClose={() => setShowWithdraw(false)}
+        />
+      )}
+
+      <main className="game-main">
+        {m.phase === "loading" && (
+          <div className="center-state">
+            <p className="status-line pulse">Loading the match…</p>
+          </div>
+        )}
+
+        {m.phase === "needs-funds" && (
+          <div className="card fund-card">
+            <h3>Add funds to your game wallet</h3>
+            <p>
+              This match needs about {m.fundNeededSol.toFixed(3)} SOL in the
+              wallet kept in this browser (devnet).
+            </p>
+            <code className="address" onClick={copyAddress} title="Tap to copy">
+              {m.myAddress}
+            </code>
+            <div className="fund-row">
+              <span className="fund-balance">
+                Balance: {(m.balance ?? 0).toFixed(4)} SOL
+              </span>
+              <button className="btn btn-secondary" onClick={requestDrop}>
+                Request devnet airdrop
+              </button>
+            </div>
+            {airdropMsg && <p className="fund-msg">{airdropMsg}</p>}
+            <div className="fund-divider">or top up from your wallet</div>
+            {m.myAddress && <TopUp address={m.myAddress} defaultSol={topUpDefault} />}
+            <p className="fund-msg">The match continues once the funds arrive.</p>
+          </div>
+        )}
+
+        {m.phase === "confirm-join" && (
+          <div className="card join-card">
+            <h3>You have been challenged</h3>
+            <p>
+              {staked ? (
+                <>
+                  Joining stakes <strong>{m.stakeSol} SOL</strong>. The winner
+                  takes <strong>{payout.toFixed(4)} SOL</strong>.
+                </>
+              ) : (
+                "This is a free match with no SOL at stake."
+              )}
+            </p>
+            <p className="fund-msg">
+              You play with the team saved on your home screen, or three
+              starter cards if you have none yet.
+            </p>
+            <div className="btn-row">
+              <button className="btn btn-primary" onClick={m.confirmJoin}>
+                {staked ? `Join and stake ${m.stakeSol} SOL` : "Join the match"}
+              </button>
+              <button className="btn btn-ghost" onClick={onHome}>
+                Not now
+              </button>
+            </div>
+          </div>
+        )}
+
+        {m.phase === "error" && (
+          <div className="card error-card">
+            <h3>Something went wrong</h3>
+            <p>{m.error}</p>
+            <div className="btn-row">
+              <button className="btn btn-primary" onClick={onPlayAgain}>
+                Start a new match
+              </button>
+              <button className="btn btn-secondary" onClick={onHome}>
+                Home
+              </button>
+            </div>
+          </div>
+        )}
+
+        {m.phase === "setting-up" && (
+          <p className="status-line pulse">Setting up the match on-chain…</p>
+        )}
+
+        {m.phase === "waiting-opponent" && (
+          <>
+            <p className="status-line pulse">Waiting for your friend to join…</p>
+            {m.shareUrl && <ShareCard url={m.shareUrl} />}
+            <button className="btn btn-ghost" onClick={m.cancelMatch}>
+              {staked ? "Cancel and get your stake back" : "Cancel the match"}
+            </button>
+            {m.error && <p className="fund-msg">{m.error}</p>}
+          </>
+        )}
+
+        {m.phase === "cancelled" && (
+          <div className="card done-card">
+            <h3>Match cancelled</h3>
+            <p className="status-line">
+              {m.role === "joiner"
+                ? "The host cancelled this match before anyone joined. Ask them for a new invite."
+                : staked
+                  ? `Nobody joined, so your ${m.stakeSol} SOL stake was refunded.`
+                  : "Nobody joined, so the match was closed."}
+            </p>
+            <div className="btn-row">
+              {m.role !== "joiner" && (
+                <button className="btn btn-primary" onClick={onPlayAgain}>
+                  Start a new match
+                </button>
+              )}
+              <button className="btn btn-ghost" onClick={onHome}>
+                Home
+              </button>
+            </div>
+          </div>
+        )}
+
+        {(m.phase === "pick" || m.phase === "submitting") && m.game && (
+          <PickBoard
+            game={m.game}
+            mySide={m.mySide}
+            teamInfo={m.teamInfo}
+            opponentName={opponentName}
+            opponentLocked={m.opponentLocked}
+            submitting={m.phase === "submitting"}
+            onLock={m.pick}
+          />
+        )}
+
+        {m.phase === "waiting" && m.game && (
+          <div className="card waiting-card">
+            <p className="status-line pulse">
+              {m.game.pending
+                ? "Both picks are in. Flipping the coins…"
+                : `Your pick is locked. Waiting for ${opponentName.toLowerCase()}'s pick…`}
+            </p>
+            {m.myPick && (
+              <div className="locked-pick">
+                <CardTile
+                  compact
+                  stats={teamsOf(m.game, m.mySide).mine[m.myPick.card]}
+                  info={m.teamInfo?.[m.mySide]?.[m.myPick.card]}
+                />
+                <span>{m.myPick.energy} Energy attached</span>
+              </div>
+            )}
+            {m.canClaimForfeit && (
+              <button className="btn btn-primary" onClick={m.claimForfeit}>
+                Opponent timed out: claim the match
+              </button>
+            )}
+            {m.error && <p className="fund-msg">{m.error}</p>}
+          </div>
+        )}
+
+        {(m.phase === "revealing" || m.phase === "round-over" || m.phase === "done") &&
+          m.game &&
+          m.result && (
+            <Replay
+              key={`${m.round}-${m.myWins}-${m.theirWins}`}
+              game={m.game}
+              result={m.result}
+              teamInfo={m.teamInfo}
+              opponentName={opponentName}
+            />
+          )}
+
+        {m.phase === "round-over" && (
+          <p className="status-line pulse">Next round starting…</p>
+        )}
+
+        {m.phase === "done" && (
+          <div className="card done-card">
+            <h3 className={m.wonMatch ? "outcome-win" : "outcome-lose"}>
+              {m.wonMatch ? "You won the duel" : "You lost the duel"}
+            </h3>
+            <p className="status-line">
+              {m.settled
+                ? staked
+                  ? m.wonMatch
+                    ? `${payout.toFixed(4)} SOL was paid to your game wallet.`
+                    : "The pot was paid to the winner."
+                  : "The result is settled on Solana."
+                : staked
+                  ? m.wonMatch
+                    ? "Settle the match to collect the pot."
+                    : "Settle the match to close it on Solana."
+                  : "Settle to record the result on Solana."}
+            </p>
+            {m.error && <p className="fund-msg">{m.error}</p>}
+            <div className="btn-row">
+              {!m.settled ? (
+                <button className="btn btn-primary" onClick={m.settle}>
+                  {staked && m.wonMatch ? "Settle and collect the pot" : "Settle the match"}
+                </button>
+              ) : (
+                <button className="btn btn-primary" onClick={onPlayAgain}>
+                  Play again
+                </button>
+              )}
+              <button className="btn btn-ghost" onClick={onHome}>
+                Home
+              </button>
+            </div>
+          </div>
+        )}
+
+        <ActivityLog entries={m.log} erTxUrl={m.erExplorerUrl} />
+      </main>
+    </div>
+  );
+}
+
+function Prizes({ label, won, target }: { label: string; won: number; target: number }) {
+  return (
+    <span className="prizes" aria-label={`${label}: ${won} of ${target} Prizes`}>
+      <span className="score-label">{label}</span>
+      {Array.from({ length: target }, (_, i) => (
+        <i key={i} className={`prize ${i < Math.min(won, target) ? "prize-on" : ""}`} />
+      ))}
+    </span>
+  );
+}
+
+interface PickBoardProps {
+  game: GameAccount;
+  mySide: number;
+  teamInfo: TeamInfo;
+  opponentName: string;
+  opponentLocked: boolean;
+  submitting: boolean;
+  onLock: (pick: { card: number; energy: number }) => void;
+}
+
+/** Choose one unused card and how much Energy to attach, then lock it in. */
+function PickBoard({
+  game,
+  mySide,
+  teamInfo,
+  opponentName,
+  opponentLocked,
+  submitting,
+  onLock,
+}: PickBoardProps) {
+  const { mine, theirs } = teamsOf(game, mySide);
+  const theirSide = 1 - mySide;
+  const isUsed = (side: number, i: number) => (game.used[side] & (1 << i)) !== 0;
+  const myEnergy = game.energy[mySide];
+  const [card, setCard] = useState<number | null>(null);
+  const [energy, setEnergy] = useState(0);
+  const maxEnergy = Math.min(MAX_ENERGY_PER_ROUND, myEnergy);
+  const attached = Math.min(energy, maxEnergy);
+
+  return (
+    <div className="board">
+      <section>
+        <div className="section-head">
+          <h2>{opponentName}'s team</h2>
+          <span className="section-meta">
+            {game.energy[theirSide]} of {MATCH_ENERGY} Energy left
+            {opponentLocked ? " · pick locked" : ""}
+          </span>
+        </div>
+        <div className="card-grid">
+          {theirs.map((stats, i) => (
+            <CardTile
+              key={i}
+              compact
+              stats={stats}
+              info={teamInfo?.[theirSide]?.[i]}
+              dimmed={isUsed(theirSide, i)}
+              badge={isUsed(theirSide, i) ? "Played" : undefined}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="section-head">
+          <h2>Your team</h2>
+          <span className="section-meta">
+            {myEnergy} of {MATCH_ENERGY} Energy left
+          </span>
+        </div>
+        <div className="card-grid">
+          {mine.map((stats, i) => (
+            <CardTile
+              key={i}
+              stats={stats}
+              info={teamInfo?.[mySide]?.[i]}
+              dimmed={isUsed(mySide, i)}
+              badge={isUsed(mySide, i) ? "Played" : undefined}
+              selected={card === i}
+              onClick={isUsed(mySide, i) || submitting ? undefined : () => setCard(i)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="card lock-card">
+        <div className="energy-row">
+          <span id="energy-label">Energy to attach (+20 damage each)</span>
+          <div className="stepper" role="group" aria-labelledby="energy-label">
+            <button
+              className="btn btn-ghost"
+              onClick={() => setEnergy(Math.max(0, attached - 1))}
+              disabled={attached === 0 || submitting}
+              aria-label="Less Energy"
+            >
+              −
+            </button>
+            <output>{attached}</output>
+            <button
+              className="btn btn-ghost"
+              onClick={() => setEnergy(Math.min(maxEnergy, attached + 1))}
+              disabled={attached >= maxEnergy || submitting}
+              aria-label="More Energy"
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        {card !== null && (
+          <ul className="preview">
+            {theirs.map((foe, i) =>
+              isUsed(theirSide, i) ? null : (
+                <li key={i}>
+                  <span>vs {teamInfo?.[theirSide]?.[i]?.name ?? `card ${i + 1}`}</span>
+                  <span>
+                    you hit <b>{hitDamage(mine[card], foe, attached, false)}</b> of{" "}
+                    {foe.hp} HP · {speedNote(mine[card], foe)}
+                  </span>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+
+        <button
+          className="btn btn-primary"
+          disabled={card === null || submitting}
+          onClick={() => card !== null && onLock({ card, energy: attached })}
+        >
+          {submitting
+            ? "Locking your pick…"
+            : card === null
+              ? "Choose a card"
+              : "Lock in this pick"}
+        </button>
+        <p className="team-hint">
+          Your pick stays hidden until both players have locked. A heads coin
+          flip adds bonus damage to an attack.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+const speedNote = (mine: BattleCard, foe: BattleCard) =>
+  mine.retreat < foe.retreat
+    ? "you attack first"
+    : mine.retreat > foe.retreat
+      ? "they attack first"
+      : "coin flip for first attack";
+
+interface ReplayProps {
+  game: GameAccount;
+  result: ResultView;
+  teamInfo: TeamInfo;
+  opponentName: string;
+}
+
+/** Plays the resolved round back one attack at a time. */
+function Replay({ game, result, teamInfo, opponentName }: ReplayProps) {
+  const { mine, theirs } = teamsOf(game, result.mySide);
+  const theirSide = 1 - result.mySide;
+  const myCard = mine[result.myPick.card];
+  const theirCard = theirs[result.theirPick.card];
+  const total = result.steps.length;
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    if (shown >= total) return;
+    const t = window.setTimeout(() => setShown((s) => s + 1), ATTACK_STEP_MS);
+    return () => window.clearTimeout(t);
+  }, [shown, total]);
+
+  if (result.forfeit) {
+    return (
+      <div className="card replay">
+        <h3 className={result.won ? "outcome-win" : "outcome-lose"}>
+          {result.won ? "Your opponent ran out of time" : "You ran out of time"}
+        </h3>
+        <p className="status-line">
+          {result.won
+            ? "They did not lock a pick in time, so the match is yours."
+            : "You did not lock a pick in time, so the match went to your opponent."}
+        </p>
+      </div>
+    );
+  }
+
+  const step = shown > 0 ? result.steps[shown - 1] : null;
+  const hpNow = step ? step.hp : [game.team1[game.picks[0].card].hp, game.team2[game.picks[1].card].hp];
+  const myHp = hpNow[result.mySide];
+  const theirHp = hpNow[theirSide];
+  const finished = shown >= total;
+  const iAttacked = step ? step.attacker === result.mySide : false;
+
+  return (
+    <div className="card replay">
+      <div className="replay-cards">
+        <Fighter
+          label="You"
+          stats={myCard}
+          info={teamInfo?.[result.mySide]?.[result.myPick.card]}
+          hp={myHp}
+          energy={result.myPick.energy}
+          hit={!!step && !iAttacked}
+        />
+        <Fighter
+          label={opponentName}
+          stats={theirCard}
+          info={teamInfo?.[theirSide]?.[result.theirPick.card]}
+          hp={theirHp}
+          energy={result.theirPick.energy}
+          hit={!!step && iAttacked}
+        />
+      </div>
+
+      <p className="replay-line" role="status">
+        {!step
+          ? "Picks revealed."
+          : `${iAttacked ? "You attack" : `${opponentName} attacks`}: coin is ${
+              step.heads ? "heads" : "tails"
+            }, ${step.damage} damage${
+              step.superEffective ? " (weakness, doubled)" : step.resisted ? " (resisted)" : ""
+            }.`}
+      </p>
+      <p className="replay-count">
+        Attack {Math.min(shown, total)} of {total}
+      </p>
+
+      {finished && (
+        <h3 className={result.won ? "outcome-win" : "outcome-lose"}>
+          {result.won
+            ? result.knockout
+              ? "Knockout. You take a Prize."
+              : "You had more HP left. You take a Prize."
+            : result.knockout
+              ? `Knocked out. ${opponentName} takes a Prize.`
+              : `${opponentName} had more HP left and takes a Prize.`}
+        </h3>
+      )}
+    </div>
+  );
+}
+
+function Fighter({
+  label,
+  stats,
+  info,
+  hp,
+  energy,
+  hit,
+}: {
+  label: string;
+  stats: BattleCard;
+  info?: CardInfo;
+  hp: number;
+  energy: number;
+  hit: boolean;
+}) {
+  return (
+    <div className={`fighter-slot ${hit ? "fighter-hit" : ""}`}>
+      <span className="score-label">{label}</span>
+      <CardTile compact stats={stats} info={info} dimmed={hp === 0} />
+      <div className="hp-track" aria-label={`${hp} of ${stats.hp} HP`}>
+        <div className="hp-fill" style={{ width: `${(hp / stats.hp) * 100}%` }} />
+      </div>
+      <span className="hp-text">
+        {hp} / {stats.hp} HP · {energy} Energy
+      </span>
+    </div>
+  );
+}
