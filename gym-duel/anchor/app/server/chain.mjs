@@ -62,9 +62,13 @@ export function registerCardIx(owner, registrar, card) {
 let registrar;
 export function loadRegistrar() {
   if (registrar) return registrar;
+  // Either a path to the keypair file, or (for hosts that only offer
+  // environment variables) the file's JSON contents.
+  const inline = process.env.REGISTRAR_KEYPAIR_JSON;
   const path = process.env.REGISTRAR_KEYPAIR;
-  if (!path) return null;
-  registrar = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(path, "utf8"))));
+  if (!inline && !path) return null;
+  const raw = inline ?? readFileSync(path, "utf8");
+  registrar = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
   return registrar;
 }
 

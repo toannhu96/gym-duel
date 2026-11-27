@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/target
+**/e2e/results
+**/*keypair*.json
+**/*registrar*.json
+**/*wallet*.json
+**/.env

@@ -4,13 +4,45 @@
 //   POST /api/register  { owner, cardId }               -> { tx }  (registrar-signed)
 //   POST /api/starter   { owner }                       -> { tx }  (three starter cards)
 //   GET  /api/health
+// Anything else is served from the built web app in dist/ when it exists, so
+// one process can host the whole game (see the Dockerfile).
 import { createServer } from "node:http";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
 import { PublicKey } from "@solana/web3.js";
 import { buildRegisterTx, loadRegistrar, PROGRAM_ID } from "./chain.mjs";
 import { cardById, cards, matchCards, searchCards } from "./match.mjs";
 import { readCard, ScanError } from "./scan.mjs";
 
 const PORT = Number(process.env.PORT ?? 8787);
+const DIST = new URL("../dist/", import.meta.url).pathname;
+const SERVE_APP = existsSync(join(DIST, "index.html"));
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".json": "application/json",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+};
+
+/** Serve a file from dist/, falling back to index.html for app routes. */
+function serveApp(url, res) {
+  const rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\.])+/, "");
+  let file = join(DIST, rel);
+  if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) {
+    file = join(DIST, "index.html");
+  }
+  const type = TYPES[extname(file)] ?? "application/octet-stream";
+  const immutable = file.includes("/assets/");
+  res.writeHead(200, {
+    "content-type": type,
+    "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
+  });
+  res.end(readFileSync(file));
+}
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 // One of each starter type, so a new wallet can play straight away.
 const STARTERS = ["base1-46", "base1-63", "base1-44"];
@@ -99,6 +131,9 @@ createServer(async (req, res) => {
   };
   if (req.method === "OPTIONS") return send(204, {});
   const handler = routes[`${req.method} ${url.pathname}`];
+  if (!handler && SERVE_APP && req.method === "GET" && !url.pathname.startsWith("/api/")) {
+    return serveApp(url, res);
+  }
   if (!handler) return send(404, { error: "not_found", message: "No such route." });
   try {
     send(200, await handler(req, url));
@@ -107,4 +142,8 @@ createServer(async (req, res) => {
     console.error(error);
     send(500, { error: "server_error", message: "The scan server hit an error." });
   }
-}).listen(PORT, () => console.log(`Gym Duel scan server on :${PORT}, program ${PROGRAM_ID.toBase58()}`));
+}).listen(PORT, () =>
+  console.log(
+    `Gym Duel scan server on :${PORT}, program ${PROGRAM_ID.toBase58()}${SERVE_APP ? ", serving the web app" : ""}`,
+  ),
+);
