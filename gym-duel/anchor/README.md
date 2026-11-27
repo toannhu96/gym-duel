@@ -1,3 +1,5 @@
+<img src="app/public/logo.svg" alt="" width="96">
+
 # Gym Duel
 
 Scan your Pokémon TCG cards, stake SOL and duel. Built for MagicBlock's Solana Blitz v10 on the official Rock Paper Scissors example.
@@ -14,7 +16,7 @@ Deployed on Solana devnet: program `ARsqksxgHGujsinU1ocNUsMfRw2Rn3JXfjtTtvTZoXi2
 | Part | State |
 |---|---|
 | Program (`programs/gym-duel`) | 13 rule tests and 3 simulator tests pass |
-| Devnet end to end | Full staked matches played and settled: headless (`app/scripts/smoke-devnet.mjs`), in the app against the robot, and between two browsers. VRF callbacks arrive in about 0.3 s on the private rollup |
+| Devnet end to end | Full staked matches played and settled: headless (`app/scripts/smoke-devnet.mjs`), in the app against the Gym Leader (the robot opponent), and between two browsers. VRF callbacks arrive in about 0.3 s on the private rollup |
 | Scan server (`app/server`) | Reads real card photos with Claude vision (about 2 s each) and matches them; registration tested |
 
 ## Rules
@@ -23,7 +25,7 @@ Deployed on Solana devnet: program `ARsqksxgHGujsinU1ocNUsMfRw2Rn3JXfjtTtvTZoXi2
 - Each player has 5 Energy per match and may attach 0–3 per round (+20 damage each).
 - Damage per attack: (attack + Energy + heads bonus), doubled against a weakness, minus 30 against a resistance.
 - Lower retreat cost attacks first; a tie is a coin flip. Cards trade up to 6 attacks each. A knockout wins the round; otherwise the higher share of HP left wins.
-- The round winner takes a Prize. Two Prizes win the match. A played card cannot be used again.
+- The round winner takes a Prize, shown in the app as a gym badge. Two Prizes win the match. A played card cannot be used again.
 - If one player locks a pick and the other does not answer within 60 seconds, the first player can claim the match.
 
 The rules live in `programs/gym-duel/src/battle.rs` with their tests.
@@ -96,7 +98,7 @@ Needs Playwright with Chromium (`npm i -g playwright && npx playwright install c
 
 | Scenario | What it checks |
 |---|---|
-| Solo journey | Starter cards, adding cards by name search, the team budget blocking an over-budget team, the funding screen continuing by itself, a free match against the robot, settling |
+| Solo journey | Starter cards, adding cards by name search, the team budget blocking an over-budget team, the funding screen continuing by itself, a free match against the Gym Leader (robot), settling |
 | Staked PvP with a reload | Invite link, join with the stake shown, the guest reloading mid-match and resuming, both settling, the fee wallet receiving exactly 3% |
 | Timeout forfeit | A guest who never picks; the host's claim button after 60 s; host wins and is paid; guest sees "You ran out of time" |
 | Host cancels | Refund of the stake before anyone joins; the invite link then says the match is closed |
@@ -122,3 +124,7 @@ cd app && REGISTRAR_KEYPAIR=../registrar.json node scripts/smoke-devnet.mjs ~/.c
 - A reaction to bots or collusion is out of scope for the hackathon build.
 - If VRF callbacks do not arrive on the TEE validator on devnet, the planned fallback is the standard Ephemeral Rollup with commit–reveal picks.
 - Card names and images belong to Nintendo, Creatures and GAME FREAK. This is an unaffiliated hackathon demo.
+
+## Branding
+
+The logo is original artwork: a gym badge with two cards facing off and a lightning strike. Files in `app/public/`: `logo.svg` (badge), `favicon.svg` (simplified for small sizes), `logo-lockup.png` (badge with wordmark, 1200×480) and `apple-touch-icon.png`.

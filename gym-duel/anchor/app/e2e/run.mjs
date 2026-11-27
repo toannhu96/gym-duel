@@ -202,7 +202,8 @@ async function playToEnd(p, { reloadAfterRound } = {}) {
     if (await p.waitForSelector(".done-card", { timeout: 6000 }).then(() => true).catch(() => false)) break;
   }
   await p.locator(".done-card").waitFor({ timeout: 120_000 });
-  return p.locator(".done-card h3").innerText();
+  // Headings are styled uppercase; compare their text case-insensitively.
+  return (await p.locator(".done-card h3").innerText()).toLowerCase();
 }
 
 async function settle(p) {
@@ -236,15 +237,15 @@ async function soloJourney() {
 
     await setTeam(p, ["Tapu Koko V", "Regirock V"]);
     await p.getByText("This team costs too much").waitFor({ timeout: 5000 });
-    expect(await p.getByRole("button", { name: "Duel the robot" }).isDisabled(), "play enabled for an over-budget team");
+    expect(await p.getByRole("button", { name: "Battle the Gym Leader" }).isDisabled(), "play enabled for an over-budget team");
     await p.shot("1-over-budget");
     steps.push("over-budget team blocked");
 
     await setTeam(p, ["Charizard", "Bulbasaur", "Squirtle"]);
-    expect(await p.getByRole("button", { name: "Duel the robot" }).isEnabled(), "play disabled for a legal team");
+    expect(await p.getByRole("button", { name: "Battle the Gym Leader" }).isEnabled(), "play disabled for a legal team");
     await chooseStake(p, 0);
     await p.getByText("Free play: no SOL at stake").waitFor({ timeout: 5000 });
-    await p.getByRole("button", { name: "Duel the robot" }).click();
+    await p.getByRole("button", { name: "Battle the Gym Leader" }).click();
 
     await p.locator(".fund-card").waitFor({ timeout: 45_000 });
     await p.shot("2-needs-funds");
@@ -355,9 +356,9 @@ async function forfeit() {
     await host.shot("1-claim");
     await claim.click();
 
-    const hostResult = await host.locator(".done-card h3").innerText({ timeout: 120_000 });
+    const hostResult = (await host.locator(".done-card h3").innerText({ timeout: 120_000 })).toLowerCase();
     await host.locator(".replay h3").getByText("Your opponent ran out of time").waitFor({ timeout: 10_000 });
-    const guestResult = await guest.locator(".done-card h3").innerText({ timeout: 120_000 });
+    const guestResult = (await guest.locator(".done-card h3").innerText({ timeout: 120_000 })).toLowerCase();
     await guest.locator(".replay h3").getByText("You ran out of time").waitFor({ timeout: 10_000 });
     expect(hostResult.includes("won") && guestResult.includes("lost"), `host ${hostResult}, guest ${guestResult}`);
     await guest.shot("2-timed-out");

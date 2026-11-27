@@ -139,7 +139,10 @@ export default function Home({ onStart }: Props) {
   return (
     <div className="page home">
       <header className="home-top">
-        <span className="brand">GYM DUEL</span>
+        <span className="brand">
+          <img src="/logo.svg" alt="" width={38} height={38} />
+          GYM DUEL
+        </span>
         <button
           className="wallet-badge"
           onClick={() => setShowFunding((s) => !s)}
@@ -154,12 +157,22 @@ export default function Home({ onStart }: Props) {
 
       <main className="home-main">
         <section className="intro">
-          <h1 className="title">Scan your cards. Stake SOL. Duel.</h1>
+          <div className="arena-floor" aria-hidden />
+          <span className="eyebrow">Solana devnet gym · stakes in SOL</span>
+          <h1 className="title">
+            Scan your cards. Stake SOL.{" "}
+            <span className="title-hot">Take the gym.</span>
+          </h1>
           <p className="subtitle">
-            Pick three cards. Each round you and your opponent secretly choose
-            one, type matchups and coin flips decide it, and the first to take
-            two Prizes wins the pot.
+            Pick three cards. Each round you and your opponent secretly send one
+            into the arena; type matchups and coin flips decide it. First to
+            two badges wins the pot.
           </p>
+          <ul className="rule-chips">
+            <li>3-card team</li>
+            <li>First to 2 badges</li>
+            <li>Winner takes 97%</li>
+          </ul>
         </section>
 
         {showFunding && (
@@ -290,7 +303,7 @@ export default function Home({ onStart }: Props) {
               disabled={!teamReady}
               onClick={() => onStart("solo", stake, team)}
             >
-              Duel the robot
+              Battle the Gym Leader
             </button>
             <button
               className="btn btn-secondary"
@@ -305,8 +318,8 @@ export default function Home({ onStart }: Props) {
           )}
           {stake > 0 && (
             <p className="team-hint">
-              Against the robot you put up both stakes and get the robot's
-              share back when the match is settled.
+              Against the Gym Leader you put up both stakes and get its share
+              back when the match is settled.
             </p>
           )}
         </section>

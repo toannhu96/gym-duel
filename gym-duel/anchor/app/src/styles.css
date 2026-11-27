@@ -1,18 +1,24 @@
-@import url("https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap");
 
 :root {
-  /* Dusk stadium: plum-black ground, one hot signal colour for actions. */
-  --bg-1: #1b1420;
-  --bg-2: #2b1c30;
-  --card: rgba(255, 255, 255, 0.06);
-  --card-border: rgba(255, 255, 255, 0.12);
-  --text: #f3e8d8;
-  --text-dim: #b9a6b6;
-  --accent: #ff8a1f;
+  /* Battle gym after dark: challenger orange vs gym blue across a night-indigo
+     floor, gold for badges. Matches the logo. */
+  --bg-1: #110f1f;
+  --bg-2: #1c1834;
+  --card: rgba(255, 255, 255, 0.055);
+  --card-border: rgba(255, 255, 255, 0.11);
+  --text: #f4ecdf;
+  --text-dim: #aaa3c4;
+  --accent: #ff7a1a;
   --accent-2: #ffb35c;
+  --gym-blue: #2f6fd6;
+  --gym-blue-2: #7fb0ff;
+  --gold: #f2b52c;
+  --gold-2: #ffe08a;
   --green: #3fd9a4;
   --yellow: #f2c230;
   --red: #ef4a4d;
+  --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
   color-scheme: dark;
 }
 
@@ -1011,7 +1017,7 @@ h3 {
   gap: 12px;
 }
 .brand {
-  font-family: "Alfa Slab One", Rockwell, serif;
+  font-family: var(--display);
   font-size: 18px;
   letter-spacing: 0.05em;
 }
@@ -1028,7 +1034,7 @@ h3 {
   margin-top: 20px;
 }
 .intro .title {
-  font-family: "Alfa Slab One", Rockwell, serif;
+  font-family: var(--display);
   font-weight: 400;
   font-size: clamp(30px, 8.5vw, 44px);
   line-height: 1.08;
@@ -1421,7 +1427,7 @@ h3 {
 .replay h3,
 .done-card h3 {
   margin: 0;
-  font-family: "Alfa Slab One", Rockwell, serif;
+  font-family: var(--display);
   font-weight: 400;
   font-size: 22px;
 }
@@ -1449,4 +1455,181 @@ h3 {
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+/* ================= Gym look ================= */
+html {
+  background:
+    radial-gradient(700px 420px at -10% -8%, rgba(255, 122, 26, 0.2), transparent 62%),
+    radial-gradient(700px 420px at 110% -8%, rgba(47, 111, 214, 0.26), transparent 62%),
+    linear-gradient(175deg, var(--bg-1), var(--bg-2));
+  /* Past the end of the page the gradient must not repeat: continue in the
+     colour it ends on. */
+  background-repeat: no-repeat;
+  background-color: var(--bg-2);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.brand img {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.brand-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-home img {
+  width: 26px;
+  height: 26px;
+}
+
+/* hero: the gym floor */
+.intro {
+  position: relative;
+  padding: 18px 16px 20px;
+  isolation: isolate;
+}
+.arena-floor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 66px, rgba(255, 255, 255, 0.07) 67px 69px, transparent 70px),
+    radial-gradient(circle at 50% 50%, rgba(242, 181, 44, 0.12) 0 9px, transparent 10px),
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.07) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(90deg, rgba(255, 122, 26, 0.09), transparent 45%, transparent 55%, rgba(47, 111, 214, 0.12));
+  pointer-events: none;
+}
+.eyebrow {
+  display: inline-block;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+  border: 1px solid rgba(242, 181, 44, 0.4);
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+.intro .title {
+  font-weight: 900;
+  font-size: clamp(44px, 13vw, 72px);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.title-hot {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+}
+.rule-chips {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rule-chips li {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--gold);
+}
+
+.section-head h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.btn-primary {
+  background: linear-gradient(180deg, #ff8c33, var(--accent));
+  box-shadow: 0 3px 0 #b44f08;
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b44f08;
+}
+.btn-secondary {
+  border-color: rgba(47, 111, 214, 0.7);
+  background: rgba(47, 111, 214, 0.18);
+}
+.stake-preset.selected {
+  border-color: var(--gold);
+  color: var(--gold-2);
+}
+.tcg-selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(242, 181, 44, 0.35);
+}
+.tcg-cost {
+  color: var(--gold);
+}
+
+/* scoreboard with gym badges */
+.score-banner {
+  background: #0b0a16;
+  border: 2px solid rgba(242, 181, 44, 0.55);
+  border-radius: 12px;
+  padding: 8px 12px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.score-round {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+}
+.prizes .score-label {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+.prize {
+  width: 16px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: rgba(255, 255, 255, 0.14);
+}
+.prize-on {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  box-shadow: none;
+}
+.pot-banner {
+  border-color: rgba(242, 181, 44, 0.5);
+}
+.replay h3,
+.done-card h3 {
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.hp-fill {
+  background: linear-gradient(90deg, var(--green), #8ef0c8);
 }

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Gym Duel">
+  <defs>
+    <clipPath id="inner">
+      <polygon points="128,30 213,79 213,177 128,226 43,177 43,79"/>
+    </clipPath>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#E9A21B"/>
+    </linearGradient>
+  </defs>
+  <!-- badge rim -->
+  <polygon points="128,8 232,68 232,188 128,248 24,188 24,68" fill="#1B1420"/>
+  <polygon points="128,14 227,71 227,185 128,242 29,185 29,71" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round"/>
+  <!-- versus field: challenger orange vs gym blue -->
+  <g clip-path="url(#inner)">
+    <rect x="0" y="0" width="256" height="256" fill="#2F6FD6"/>
+    <polygon points="0,0 170,0 86,256 0,256" fill="#FF7A1A"/>
+    <polygon points="164,0 176,0 92,256 80,256" fill="#1B1420" opacity="0.55"/>
+  </g>
+  <polygon points="128,30 213,79 213,177 128,226 43,177 43,79" fill="none" stroke="#1B1420" stroke-width="5" stroke-linejoin="round"/>
+  <!-- two cards squaring off -->
+  <g stroke="#1B1420" stroke-width="5" stroke-linejoin="round">
+    <g transform="rotate(-14 98 128)">
+      <rect x="66" y="80" width="64" height="92" rx="9" fill="#F3E8D8"/>
+      <rect x="75" y="90" width="46" height="34" rx="4" fill="#FF7A1A" stroke-width="4"/>
+      <line x1="76" y1="138" x2="120" y2="138" stroke-width="4" stroke-linecap="round"/>
+      <line x1="76" y1="152" x2="108" y2="152" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(14 158 128)">
+      <rect x="126" y="80" width="64" height="92" rx="9" fill="#F3E8D8"/>
+      <rect x="135" y="90" width="46" height="34" rx="4" fill="#2F6FD6" stroke-width="4"/>
+      <line x1="136" y1="138" x2="180" y2="138" stroke-width="4" stroke-linecap="round"/>
+      <line x1="136" y1="152" x2="168" y2="152" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- lightning strike between them -->
+  <polygon points="140,52 104,134 128,134 112,206 158,114 133,114 152,52" fill="url(#gold)" stroke="#1B1420" stroke-width="6" stroke-linejoin="round"/>
+</svg>

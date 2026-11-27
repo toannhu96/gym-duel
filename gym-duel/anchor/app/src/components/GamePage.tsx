@@ -29,7 +29,7 @@ export default function GamePage({ mode, onHome, onPlayAgain }: Props) {
   const [showWithdraw, setShowWithdraw] = useState(false);
   const staked = m.stakeSol > 0;
   const payout = m.potSol - (m.potSol * FEE_BPS) / 10_000;
-  const opponentName = m.role === "solo" ? "Robot" : "Opponent";
+  const opponentName = m.role === "solo" ? "Gym Leader" : "Opponent";
 
   const shortfall = Math.max(0, m.fundNeededSol - (m.balance ?? 0));
   const topUpDefault = Math.max(0.01, Math.ceil((shortfall + 0.005) * 1000) / 1000);
@@ -60,7 +60,8 @@ export default function GamePage({ mode, onHome, onPlayAgain }: Props) {
   return (
     <div className="page game">
       <header className="game-header">
-        <button className="btn btn-ghost" onClick={onHome}>
+        <button className="btn btn-ghost brand-home" onClick={onHome}>
+          <img src="/favicon.svg" alt="" width={26} height={26} />
           Home
         </button>
         {m.myAddress && (
@@ -321,7 +322,7 @@ export default function GamePage({ mode, onHome, onPlayAgain }: Props) {
 
 function Prizes({ label, won, target }: { label: string; won: number; target: number }) {
   return (
-    <span className="prizes" aria-label={`${label}: ${won} of ${target} Prizes`}>
+    <span className="prizes" aria-label={`${label}: ${won} of ${target} badges`}>
       <span className="score-label">{label}</span>
       {Array.from({ length: target }, (_, i) => (
         <i key={i} className={`prize ${i < Math.min(won, target) ? "prize-on" : ""}`} />
@@ -554,11 +555,11 @@ function Replay({ game, result, teamInfo, opponentName }: ReplayProps) {
         <h3 className={result.won ? "outcome-win" : "outcome-lose"}>
           {result.won
             ? result.knockout
-              ? "Knockout. You take a Prize."
-              : "You had more HP left. You take a Prize."
+              ? "Knockout. You win a badge."
+              : "You had more HP left. You win a badge."
             : result.knockout
-              ? `Knocked out. ${opponentName} takes a Prize.`
-              : `${opponentName} had more HP left and takes a Prize.`}
+              ? `Knocked out. ${opponentName} wins a badge.`
+              : `${opponentName} had more HP left and wins a badge.`}
         </h3>
       )}
     </div>

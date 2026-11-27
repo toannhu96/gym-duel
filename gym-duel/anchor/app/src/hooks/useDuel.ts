@@ -275,7 +275,7 @@ export function useDuel(mode: GameMode) {
       setOpponentLocked(false);
       await sleep(700);
       const g = await bot.fetchGameEr(gameId);
-      if (!g) throw new Error("The robot cannot see the game.");
+      if (!g) throw new Error("The Gym Leader cannot see the game.");
       const side = sideOf(g, bot.publicKey);
       const free = [0, 1, 2].filter((i) => (g.used[side] & (1 << i)) === 0);
       const card = free[Math.floor(Math.random() * free.length)];
@@ -283,7 +283,7 @@ export function useDuel(mode: GameMode) {
         g.energy[side],
         Math.floor(Math.random() * (MAX_ENERGY_PER_ROUND + 1)),
       );
-      await step("Robot locked a secret pick", "tee", () =>
+      await step("Gym Leader locked a secret pick", "tee", () =>
         bot.makeChoice(gameId, { card, energy }),
       );
       setOpponentLocked(true);
@@ -516,7 +516,7 @@ export function useDuel(mode: GameMode) {
         const botBal = await getSolBalance(bot.baseConnection, bot.publicKey);
         const reserve = 0.001;
         if (botBal > reserve) {
-          await step("Return the robot's balance to you", "base", () =>
+          await step("Return the Gym Leader's balance to you", "base", () =>
             transferSol(
               bot.baseConnection,
               bot.keypair,
@@ -610,7 +610,7 @@ export function useDuel(mode: GameMode) {
       const botNeeds = BOT_FUND_SOL + stake;
       const botBal = await getSolBalance(bot.baseConnection, bot.publicKey);
       if (botBal < botNeeds) {
-        await step("Fund the robot", "base", () =>
+        await step("Fund the Gym Leader", "base", () =>
           transferSol(
             player.baseConnection,
             player.keypair,
@@ -620,24 +620,24 @@ export function useDuel(mode: GameMode) {
         );
       }
       const botTeam = chooseTeam(
-        await ensureBinder(bot, "Give the robot three starter cards"),
+        await ensureBinder(bot, "Give the Gym Leader three starter cards"),
         [],
       );
-      if (!botTeam) throw new Error("The robot has no legal team.");
-      await step("Robot joins and delegates the match", "base", () =>
+      if (!botTeam) throw new Error("The Gym Leader has no legal team.");
+      await step("Gym Leader joins and delegates the match", "base", () =>
         bot.joinGameAndDelegate(
           gameId,
           botTeam.map((c) => c.address),
         ),
       );
-      await step("Match shared by both, robot's pick private", "tee", () =>
+      await step("Match shared by both, Gym Leader's pick private", "tee", () =>
         bot.initGameAndOwnChoicePermissions(gameId, player.publicKey),
       );
       if (token.cancelled) return;
       await openPicker(player, gameId, token);
       botPick(gameId).catch((e) => {
         if (token.cancelled) return;
-        setError(`The robot ran into a problem: ${errMsg(e)}`);
+        setError(`The Gym Leader ran into a problem: ${errMsg(e)}`);
         setPhase("error");
       });
     },

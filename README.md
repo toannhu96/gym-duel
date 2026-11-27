@@ -1,3 +1,5 @@
+<p align="center"><img src="gym-duel/anchor/app/public/logo-lockup.png" alt="Gym Duel" width="600"></p>
+
 # Gym Duel
 
 Scan your Pokémon TCG cards, stake SOL and duel on MagicBlock's Private Ephemeral Rollup, with VRF coin flips. Built for Solana Blitz v10.
