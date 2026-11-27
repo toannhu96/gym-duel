@@ -253,8 +253,16 @@ async function soloJourney() {
     await p.locator(".lock-card").waitFor({ timeout: 180_000 });
     steps.push("funding screen, then continued by itself");
 
+    // Card names come from a binder lookup that may retry; give it time.
+    const named = await p
+      .locator(".board section")
+      .nth(1)
+      .locator(".tcg-name", { hasText: /^Charizard$/ })
+      .waitFor({ timeout: 25_000 })
+      .then(() => true)
+      .catch(() => false);
     const myTeam = await p.locator(".board section").nth(1).locator(".tcg-name").allInnerTexts();
-    expect(myTeam.includes("Charizard"), `team on the board is ${myTeam.join(", ")}`);
+    expect(named, `team on the board is ${myTeam.join(", ")}`);
     expect((await p.locator(".pot-banner").innerText()).includes("Free play"), "free match shows a stake banner");
     await p.shot("3-pick");
     const result = await playToEnd(p);

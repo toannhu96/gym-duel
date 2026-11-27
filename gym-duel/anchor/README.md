@@ -15,7 +15,7 @@ Deployed on Solana devnet: program `ARsqksxgHGujsinU1ocNUsMfRw2Rn3JXfjtTtvTZoXi2
 |---|---|
 | Program (`programs/gym-duel`) | 13 rule tests and 3 simulator tests pass |
 | Devnet end to end | Full staked matches played and settled: headless (`app/scripts/smoke-devnet.mjs`), in the app against the robot, and between two browsers. VRF callbacks arrive in about 0.3 s on the private rollup |
-| Scan server (`app/server`) | Matching and registration tested; reading a photo needs `ANTHROPIC_API_KEY` and has not been tried on real cards |
+| Scan server (`app/server`) | Reads real card photos with Claude vision (about 2 s each) and matches them; registration tested |
 
 ## Rules
 
@@ -80,6 +80,8 @@ yarn dev
 
 Open the printed address on a phone on the same network. Players use a wallet kept in the browser; fund it from the home screen (devnet airdrop or a top-up from your own wallet).
 
+If your Claude API key is not scoped to one workspace, also set `ANTHROPIC_WORKSPACE_ID` (the `wrkspc_…` ID of a workspace in the key's organization). Wrong credentials make scanning fall back to name search.
+
 Useful settings: `SCAN_MODEL` (default `claude-opus-5-5`), `RPC_URL`, `GYM_DUEL_PROGRAM_ID` for the server; `VITE_API_BASE`, `VITE_BASE_ENDPOINT`, `VITE_TEE_ENDPOINT` for the app.
 
 ## End-to-end suite
@@ -100,7 +102,7 @@ Needs Playwright with Chromium (`npm i -g playwright && npx playwright install c
 | Host cancels | Refund of the stake before anyone joins; the invite link then says the match is closed |
 | Photo scan | With a key, a photo of Base Set Charizard resolves to that card; without one, the app falls back to name search |
 
-Last run (2026-11-26): all pass, photo scan skipped (no key).
+Last run (2026-11-27): all five pass, including photo scan (Base Set Charizard read and matched to 4/102). Direct scan checks also matched Base Set Pikachu 58/102 and 151 Charizard ex 006/165, and rejected a non-card image.
 
 ## Devnet smoke test
 

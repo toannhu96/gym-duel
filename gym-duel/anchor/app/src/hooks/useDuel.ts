@@ -945,7 +945,9 @@ export function useDuel(mode: GameMode) {
   const p2Key = game?.player2?.toBase58();
   useEffect(() => {
     const client = clientRef.current;
-    if (!client || !game?.player1 || !game.player2 || teamInfo) return;
+    const resolved = (info: (CardInfo | undefined)[][] | null) =>
+      !!info && info.every((team) => team.every(Boolean));
+    if (!client || !game?.player1 || !game.player2 || resolved(teamInfo)) return;
     let stale = false;
     const same = (a: BattleCard, b: BattleCard) =>
       a.ptype === b.ptype &&
@@ -962,17 +964,23 @@ export function useDuel(mode: GameMode) {
         return record ? cardInfo(record.id) : undefined;
       });
     };
-    Promise.all([
-      lookup(game.player1, game.team1),
-      lookup(game.player2, game.team2),
-    ]).then((info) => {
-      if (!stale) setTeamInfo(info);
-    });
+    // The binder read can fail or come back empty when the RPC rate-limits,
+    // so keep trying for a while, showing whatever is known so far.
+    const { player1, player2, team1, team2 } = game;
+    (async () => {
+      for (let attempt = 0; attempt < 10 && !stale; attempt++) {
+        const info = await Promise.all([lookup(player1, team1), lookup(player2, team2)]);
+        if (stale) return;
+        setTeamInfo(info);
+        if (resolved(info)) return;
+        await sleep(2000);
+      }
+    })();
     return () => {
       stale = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p1Key, p2Key, teamInfo]);
+  }, [p1Key, p2Key]);
 
   // Balance ticker for the wallet badge.
   useEffect(() => {
