@@ -1810,3 +1810,42 @@ html {
     transform: translateY(3px);
   }
 }
+
+/* ---------- home layout fixes ---------- */
+/* Every home panel fills the page column, so all edges line up. */
+.home-main .card,
+.home-main .stake-card {
+  max-width: none;
+}
+/* The two play buttons share the row and never overflow the panel. */
+.play-buttons .btn {
+  min-width: 0;
+  white-space: normal;
+}
+/* Stake presets: 2x2 on phones, one row of 4 from 560px. */
+.stake-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px;
+}
+.stake-presets .stake-preset {
+  width: 100%;
+}
+@media (min-width: 560px) {
+  .stake-presets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Hero court marks: none behind the text on phones; top-right, clear of the text, on wider screens. */
+.arena-floor {
+  background: linear-gradient(90deg, rgba(255, 122, 26, 0.09), transparent 45%, transparent 55%, rgba(47, 111, 214, 0.12));
+}
+@media (min-width: 900px) {
+  .arena-floor {
+    background:
+      radial-gradient(circle at 88% 26%, transparent 0 66px, rgba(255, 255, 255, 0.06) 67px 69px, transparent 70px),
+      radial-gradient(circle at 88% 26%, rgba(242, 181, 44, 0.12) 0 9px, transparent 10px),
+      linear-gradient(90deg, rgba(255, 122, 26, 0.09), transparent 45%, transparent 55%, rgba(47, 111, 214, 0.12));
+  }
+}
