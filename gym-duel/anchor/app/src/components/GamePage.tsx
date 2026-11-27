@@ -386,7 +386,7 @@ function PickBoard({
 
       <section>
         <div className="section-head">
-          <h2>Your team</h2>
+          <h2>Who will you send out?</h2>
           <span className="section-meta">
             {myEnergy} of {MATCH_ENERGY} Energy left
           </span>
@@ -455,7 +455,7 @@ function PickBoard({
             ? "Locking your pick…"
             : card === null
               ? "Choose a card"
-              : "Lock in this pick"}
+              : `Go, ${(teamInfo?.[mySide]?.[card]?.name ?? "this card").toUpperCase()}!`}
         </button>
         <p className="team-hint">
           Your pick stays hidden until both players have locked. A heads coin
@@ -517,36 +517,51 @@ function Replay({ game, result, teamInfo, opponentName }: ReplayProps) {
   const finished = shown >= total;
   const iAttacked = step ? step.attacker === result.mySide : false;
 
+  const myInfo = teamInfo?.[result.mySide]?.[result.myPick.card];
+  const theirInfo = teamInfo?.[theirSide]?.[result.theirPick.card];
+  const myName = (myInfo?.name ?? "your Pokémon").toUpperCase();
+  const theirName = (theirInfo?.name ?? "their Pokémon").toUpperCase();
+  const foe = `${opponentName}'s ${theirName}`;
+
+  // Battle text in the style of the games, built from the program's replay.
+  let message: string;
+  if (!step) {
+    message = `${opponentName} sent out ${theirName}! Go, ${myName}!`;
+  } else {
+    const attacker = iAttacked ? myName : foe;
+    const attack = (iAttacked ? myInfo : theirInfo)?.attack ?? "an attack";
+    const bonus = (iAttacked ? myCard : theirCard).flipBonus;
+    message = `${attacker} used ${attack}!`;
+    if (step.heads && bonus > 0) message += ` Heads: +${bonus}!`;
+    if (step.superEffective) message += " It's super effective!";
+    else if (step.resisted) message += " It's not very effective…";
+    message += ` (${step.damage} damage)`;
+    if (finished && result.knockout) {
+      message += ` ${iAttacked ? foe : myName} fainted!`;
+    }
+  }
+
   return (
     <div className="card replay">
-      <div className="replay-cards">
-        <Fighter
-          label="You"
-          stats={myCard}
-          info={teamInfo?.[result.mySide]?.[result.myPick.card]}
-          hp={myHp}
-          energy={result.myPick.energy}
-          hit={!!step && !iAttacked}
-        />
-        <Fighter
-          label={opponentName}
-          stats={theirCard}
-          info={teamInfo?.[theirSide]?.[result.theirPick.card]}
-          hp={theirHp}
-          energy={result.theirPick.energy}
-          hit={!!step && iAttacked}
-        />
+      <div className="battlefield">
+        <div className="combatant foe">
+          <HpBox name={theirName} owner={opponentName} stats={theirCard} hp={theirHp} energy={result.theirPick.energy} />
+          <div className={`mon ${step && iAttacked ? "mon-hit" : ""} ${theirHp === 0 ? "mon-fainted" : ""}`}>
+            <CardTile compact stats={theirCard} info={theirInfo} />
+          </div>
+        </div>
+        <div className="combatant ally">
+          <div className={`mon ${step && !iAttacked ? "mon-hit" : ""} ${myHp === 0 ? "mon-fainted" : ""}`}>
+            <CardTile compact stats={myCard} info={myInfo} />
+          </div>
+          <HpBox name={myName} owner="You" stats={myCard} hp={myHp} energy={result.myPick.energy} />
+        </div>
       </div>
 
-      <p className="replay-line" role="status">
-        {!step
-          ? "Picks revealed."
-          : `${iAttacked ? "You attack" : `${opponentName} attacks`}: coin is ${
-              step.heads ? "heads" : "tails"
-            }, ${step.damage} damage${
-              step.superEffective ? " (weakness, doubled)" : step.resisted ? " (resisted)" : ""
-            }.`}
-      </p>
+      <div className="dialog" role="status">
+        <p>{message}</p>
+        {!finished && <span className="dialog-next" aria-hidden>▼</span>}
+      </div>
       <p className="replay-count">
         Attack {Math.min(shown, total)} of {total}
       </p>
@@ -566,31 +581,42 @@ function Replay({ game, result, teamInfo, opponentName }: ReplayProps) {
   );
 }
 
-function Fighter({
-  label,
+/** The game-style status box: name, HP bar that turns yellow then red, Energy. */
+function HpBox({
+  name,
+  owner,
   stats,
-  info,
   hp,
   energy,
-  hit,
 }: {
-  label: string;
+  name: string;
+  owner: string;
   stats: BattleCard;
-  info?: CardInfo;
   hp: number;
   energy: number;
-  hit: boolean;
 }) {
+  const share = hp / stats.hp;
+  const level = share > 0.5 ? "hp-high" : share > 0.2 ? "hp-mid" : "hp-low";
   return (
-    <div className={`fighter-slot ${hit ? "fighter-hit" : ""}`}>
-      <span className="score-label">{label}</span>
-      <CardTile compact stats={stats} info={info} dimmed={hp === 0} />
-      <div className="hp-track" aria-label={`${hp} of ${stats.hp} HP`}>
-        <div className="hp-fill" style={{ width: `${(hp / stats.hp) * 100}%` }} />
+    <div className="hp-box">
+      <div className="hp-box-head">
+        <span className="hp-name">{name}</span>
+        <span className="hp-owner">{owner}</span>
       </div>
-      <span className="hp-text">
-        {hp} / {stats.hp} HP · {energy} Energy
-      </span>
+      <div className="hp-row">
+        <span className="hp-tag">HP</span>
+        <div className="hp-track" aria-label={`${hp} of ${stats.hp} HP`}>
+          <div className={`hp-fill ${level}`} style={{ width: `${share * 100}%` }} />
+        </div>
+      </div>
+      <div className="hp-box-foot">
+        <span className="hp-text">
+          {hp}/{stats.hp}
+        </span>
+        <span className="hp-energy" aria-label={`${energy} Energy attached`}>
+          {"⚡".repeat(energy) || "no Energy"}
+        </span>
+      </div>
     </div>
   );
 }

@@ -257,7 +257,7 @@ export class DuelClient {
     const conn = await this.teeConn();
     const tx = new Transaction().add(...ixs);
     tx.feePayer = this.publicKey;
-    tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
+    // sendAndPoll fetches the blockhash so it knows when the tx expires.
     return sendAndPoll(conn, tx, [this.keypair]);
   }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DuelClient, type OwnedCard } from "../lib/duel";
-import { cardInfo, teamCost, type CardInfo } from "../lib/cards";
+import { cardInfo, teamCost, TYPE_NAMES, typeColor, type CardInfo } from "../lib/cards";
 import { loadSavedTeam } from "../hooks/useDuel";
 import {
   getSolBalance,
@@ -173,6 +173,11 @@ export default function Home({ onStart }: Props) {
             <li>First to 2 badges</li>
             <li>Winner takes 97%</li>
           </ul>
+          <div className="type-orbs" aria-hidden>
+            {TYPE_NAMES.map((t, i) => (
+              <span key={t} className="type-orb" style={{ background: typeColor(i) }} title={t} />
+            ))}
+          </div>
         </section>
 
         {showFunding && (

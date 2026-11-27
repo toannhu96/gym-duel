@@ -198,7 +198,7 @@ async function playToEnd(p, { reloadAfterRound } = {}) {
     await p.locator(".board section").nth(1).locator(".tcg-button").first().click();
     const more = p.getByRole("button", { name: "More Energy" });
     if (await more.isEnabled()) await more.click();
-    await p.getByRole("button", { name: "Lock in this pick" }).click();
+    await p.getByRole("button", { name: /^Go, .+!$/ }).click();
     await p.waitForFunction(() => document.querySelector(".replay h3") || document.querySelector(".done-card"), null, { timeout: 180_000 });
     const verdict = await p.locator(".replay h3").first().innerText().catch(() => "");
     log(p.tag, `round ${round}: ${verdict}`);
@@ -356,7 +356,7 @@ async function forfeit() {
 
     await host.locator(".lock-card").waitFor({ timeout: 180_000 });
     await host.locator(".board section").nth(1).locator(".tcg-button").first().click();
-    await host.getByRole("button", { name: "Lock in this pick" }).click();
+    await host.getByRole("button", { name: /^Go, .+!$/ }).click();
     const claim = host.getByRole("button", { name: "Opponent timed out: claim the match" });
     await claim.waitFor({ timeout: 120_000 });
     log("forfeit", "claim button shown");
