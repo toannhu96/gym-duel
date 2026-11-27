@@ -8,6 +8,12 @@ The project lives in [`gym-duel/anchor`](gym-duel/anchor/README.md): program, te
 
 Devnet program: `ARsqksxgHGujsinU1ocNUsMfRw2Rn3JXfjtTtvTZoXi2`.
 
+## Demo
+
+- Live app: https://gym-duel.gcp.nudgen.net
+- Demo video (60 s, 1080p, with voiceover): [`demo/gym-duel-demo.mp4`](demo/gym-duel-demo.mp4). Scenes and narration are in [`demo/README.md`](demo/README.md).
+- Hackathon submission notes: [`SUBMISSION.md`](SUBMISSION.md)
+
 Keys are not in this repository. Keep these private and outside it:
 - `gym-duel/anchor/target/deploy/gym_duel-keypair.json`, needed to upgrade the program;
 - the registrar keypair, needed by the scan server to register cards.
