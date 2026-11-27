@@ -3,6 +3,12 @@
 // the funder, and leftover SOL is swept back at the end.
 //
 //   node e2e/run.mjs <funder-keypair.json>
+//   E2E_APP_URL=https://your-deployment node e2e/run.mjs <funder-keypair.json>
+//
+// With E2E_APP_URL the suite tests that deployment instead of starting the scan
+// server and web app locally (no REGISTRAR_KEYPAIR or ANTHROPIC_API_KEY needed
+// here: the deployment has its own). The funder should be the program's fee
+// wallet, or the exact-fee check fails.
 //
 // Needs: a registrar keypair (REGISTRAR_KEYPAIR, the key in the program config),
 // Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`),
@@ -31,7 +37,8 @@ try {
 
 const RPC = process.env.RPC_URL ?? "https://api.devnet.solana.com";
 const APP_PORT = 5174;
-const APP = `http://localhost:${APP_PORT}`;
+const REMOTE = process.env.E2E_APP_URL?.replace(/\/$/, "");
+const APP = REMOTE ?? `http://localhost:${APP_PORT}`;
 const RESULTS = new URL("./results/", import.meta.url).pathname;
 const PHONE = { ...devices["iPhone 13"], deviceScaleFactor: 1 };
 const STAKE = 0.01;
@@ -42,7 +49,7 @@ if (!process.argv[2]) {
   console.error("usage: node e2e/run.mjs <funder-keypair.json>");
   process.exit(1);
 }
-if (!process.env.REGISTRAR_KEYPAIR) {
+if (!REMOTE && !process.env.REGISTRAR_KEYPAIR) {
   console.error("Set REGISTRAR_KEYPAIR to the registrar key from the program config.");
   process.exit(1);
 }
@@ -420,6 +427,7 @@ async function cancel() {
 async function photoScan() {
   const res = await fetch("https://images.pokemontcg.io/base1/4_hires.png").catch(() => null);
   if (!res?.ok) return "SKIP: could not download a test card image";
+  const scanEnabled = REMOTE ? true : !!process.env.ANTHROPIC_API_KEY;
   const buffer = Buffer.from(await res.arrayBuffer());
   const kp = await newWallet(0);
   const p = await openPlayer(kp, "scan");
@@ -429,7 +437,7 @@ async function photoScan() {
     await p.locator("#scan-photo").setInputFiles({ name: "charizard.png", mimeType: "image/png", buffer });
     await p.waitForFunction(() => document.querySelector(".scan-message, .scan-result"), null, { timeout: 90_000 });
     await p.shot("1-scan");
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!scanEnabled) {
       const msg = await p.locator(".scan-message").innerText();
       expect(msg.includes("Search for your card by name"), `fallback message: ${msg}`);
       return "SKIP (no ANTHROPIC_API_KEY): fallback to name search works";
@@ -469,11 +477,19 @@ async function main() {
   log("setup", `funder ${funder.publicKey.toBase58()} has ${startBalance} SOL`);
   if (startBalance < 0.7) throw new Error("The funder needs at least 0.7 devnet SOL.");
 
-  const server = start("node", ["server/index.mjs"], { PORT: "8787" }, "http://localhost:8787/api/health", "scan server");
-  const app = start("npx", ["vite", "--port", String(APP_PORT), "--strictPort"], {}, APP, "web app");
-  await Promise.all([server.ready, app.ready]);
+  let server = null;
+  let app = null;
+  if (REMOTE) {
+    const health = await fetch(`${REMOTE}/api/health`).then((r) => r.json());
+    if (!health.registrar) throw new Error(`${REMOTE} has no registrar key configured.`);
+    log("setup", `testing deployment ${REMOTE} (registrar ${health.registrar})`);
+  } else {
+    server = start("node", ["server/index.mjs"], { PORT: "8787" }, "http://localhost:8787/api/health", "scan server");
+    app = start("npx", ["vite", "--port", String(APP_PORT), "--strictPort"], {}, APP, "web app");
+    await Promise.all([server.ready, app.ready]);
+    log("setup", "scan server and web app are up");
+  }
   browser = await chromium.launch();
-  log("setup", "scan server and web app are up");
 
   const scenarios = [
     ["Solo journey: funds, search, budget, free match", soloJourney],
@@ -498,8 +514,8 @@ async function main() {
   );
 
   await browser.close();
-  server.child.kill();
-  app.child.kill();
+  server?.child.kill();
+  app?.child.kill();
 
   let swept = 0;
   for (const kp of wallets) swept += await sweep(kp).catch(() => 0);
