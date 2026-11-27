@@ -66,8 +66,15 @@ export async function readCard(imageBase64, mediaType) {
       ],
     });
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) {
-      throw new ScanError("scan_unavailable", "The scanner has no valid Claude credentials.");
+    // Bad or mis-scoped credentials (wrong key, workspace or permissions) are
+    // a server setup problem: the app falls back to searching by name.
+    if (
+      error instanceof Anthropic.AuthenticationError ||
+      error instanceof Anthropic.PermissionDeniedError ||
+      error instanceof Anthropic.NotFoundError
+    ) {
+      console.error("scan unavailable:", error.message);
+      throw new ScanError("scan_unavailable", "The scanner's Claude credentials are not set up correctly.");
     }
     if (error instanceof Anthropic.RateLimitError) {
       throw new ScanError("busy", "The scanner is busy. Try again in a moment.");
