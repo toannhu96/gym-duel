@@ -38,7 +38,12 @@ export async function readCard(imageBase64, mediaType) {
   if (!MEDIA_TYPES.has(mediaType)) {
     throw new ScanError("bad_image", "Use a JPEG, PNG or WebP photo.");
   }
-  client ??= new Anthropic();
+  // Keys that are not scoped to one workspace must name it on every request.
+  client ??= new Anthropic(
+    process.env.ANTHROPIC_WORKSPACE_ID
+      ? { defaultHeaders: { "anthropic-workspace-id": process.env.ANTHROPIC_WORKSPACE_ID } }
+      : {},
+  );
 
   let response;
   try {
